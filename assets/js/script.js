@@ -1,27 +1,19 @@
 
 (() => {
-  const dock = document.getElementById('dock');
-  const indicator = document.getElementById('dockIndicator');
+  const dock = document.querySelector('#dock');
+  const aura = document.querySelector('#dockAura');
+  const links = [...document.querySelectorAll('.dock-link')];
+  const sections = [...document.querySelectorAll('main section[id]')];
 
-  const links = [
-    ...document.querySelectorAll('.dock-item')
-  ];
+  function placeAura(link) {
+    if (!dock || !aura || !link) return;
 
-  const sections = [
-    ...document.querySelectorAll('main section[id]')
-  ];
+    const dockBox = dock.getBoundingClientRect();
+    const linkBox = link.getBoundingClientRect();
+    const x = linkBox.left - dockBox.left;
 
-  const menuToggle = document.getElementById('menuToggle');
-  const menuPanel = document.getElementById('menuPanel');
-
-  function moveIndicator(link) {
-    if (!dock || !indicator || !link) return;
-
-    const dockRect = dock.getBoundingClientRect();
-    const linkRect = link.getBoundingClientRect();
-
-    indicator.style.transform =
-      `translateX(${dockRect.right - linkRect.right}px)`;
+    aura.style.width = `${linkBox.width}px`;
+    aura.style.transform = `translateX(${x}px)`;
   }
 
   links.forEach(link => {
@@ -30,11 +22,11 @@
         item.classList.toggle('active', item === link);
       });
 
-      moveIndicator(link);
+      placeAura(link);
     });
   });
 
-  const observer = new IntersectionObserver(entries => {
+  const sectionObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
 
@@ -47,86 +39,48 @@
           link.classList.toggle('active', link === active);
         });
 
-        moveIndicator(active);
+        placeAura(active);
       }
     });
   }, {
-    rootMargin: '-35% 0px -55% 0px',
+    rootMargin: '-38% 0px -52% 0px',
     threshold: 0
   });
 
-  sections.forEach(section => observer.observe(section));
-
-  menuToggle?.addEventListener('click', () => {
-    const opened = menuPanel.classList.toggle('open');
-
-    menuToggle.setAttribute(
-      'aria-expanded',
-      String(opened)
-    );
-  });
-
-  menuPanel?.querySelectorAll('a').forEach(link => {
-    link.addEventListener('click', () => {
-      menuPanel.classList.remove('open');
-    });
-  });
-
-  document.addEventListener('click', event => {
-    if (
-      !menuPanel?.contains(event.target) &&
-      !menuToggle?.contains(event.target)
-    ) {
-      menuPanel?.classList.remove('open');
-    }
-  });
-
-  document.querySelectorAll(
-    '.project, .skill-row, .timeline-item, .display-statement, .cap-layout h2'
-  ).forEach(element => {
-    element.classList.add('reveal');
+  sections.forEach(section => {
+    sectionObserver.observe(section);
   });
 
   const revealObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
+        entry.target.classList.add('in-view');
         revealObserver.unobserve(entry.target);
       }
     });
   }, {
-    threshold: .12
+    threshold: 0.12
   });
 
-  document.querySelectorAll('.reveal').forEach(element => {
+  document.querySelectorAll(
+    '.intro-main,.work-card,.skill,.journey-layout,.contact-section h2'
+  ).forEach(element => {
+    element.classList.add('reveal');
     revealObserver.observe(element);
   });
 
-  document.querySelectorAll('.glass-control').forEach(control => {
-    control.addEventListener('pointermove', event => {
-      const rect = control.getBoundingClientRect();
+  dock?.addEventListener('pointermove', event => {
+    const rect = dock.getBoundingClientRect();
 
-      control.style.setProperty(
-        '--pointer-x',
-        `${event.clientX - rect.left}px`
-      );
-
-      control.style.setProperty(
-        '--pointer-y',
-        `${event.clientY - rect.top}px`
-      );
-    });
+    dock.style.setProperty(
+      '--light-x',
+      `${event.clientX - rect.left}px`
+    );
   });
 
   window.addEventListener('resize', () => {
-    const active = document.querySelector('.dock-item.active');
-
-    if (active) {
-      moveIndicator(active);
-    }
+    placeAura(document.querySelector('.dock-link.active'));
   });
 
-  if (links[0]) {
-    moveIndicator(links[0]);
-  }
+  placeAura(document.querySelector('.dock-link.active'));
 })();
